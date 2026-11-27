@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import song as song_mod
-from .check import check, load_translation
+from .check import Result, check, load_translation
 from .report import markdown
 
 
@@ -29,7 +29,7 @@ def _print_analysis(song: song_mod.Song) -> None:
         )
 
 
-def _print_check(result) -> None:
+def _print_check(result: Result) -> None:
     for r in result.lines:
         mark = {"ok": "ok  ", "warn": "warn", "fix": "FIX "}[r.status]
         print(f"{mark} {r.n:>3}. [{r.actual}/{r.target}] {r.singable}")
@@ -63,8 +63,48 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--tolerance", type=int)
     r.add_argument("-o", "--output", type=Path, help="write here instead of printing")
 
+    t = sub.add_parser("translate", help="draft, check and revise a singable translation with a language model")
+    t.add_argument("song", type=Path)
+    t.add_argument("-o", "--output", type=Path, help="default: translation.json next to the song")
+    t.add_argument("--llm", default="auto", help="claude, ollama or auto (default)")
+    t.add_argument("--model", help="model name for the chosen backend")
+    t.add_argument("--rounds", type=int, default=3, help="check-and-revise rounds after the draft (default 3)")
+    t.add_argument("--tolerance", type=int, default=1)
+    t.add_argument("--think", action="store_true", help="let a local Ollama model think first (slower)")
+
+    s = sub.add_parser("serve", help="open the lyricist's workbench in your browser")
+    s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--llm", default="auto")
+    s.add_argument("--model")
+    s.add_argument("--no-browser", action="store_true")
+
     args = p.parse_args(argv)
+    if args.cmd == "serve":
+        from . import web
+        return web.serve(args.host, args.port, args.llm, args.model, open_browser=not args.no_browser)
+
     song = song_mod.load(args.song)
+
+    if args.cmd == "translate":
+        from .llm import LLMError, pick
+        from .translate import translate
+
+        try:
+            llm = pick(args.llm, args.model, think=args.think)
+            outcome = translate(song, llm, rounds=args.rounds, tolerance=args.tolerance,
+                                log=lambda m: print(m, file=sys.stderr))
+        except LLMError as e:
+            print(f"svara: {e}", file=sys.stderr)
+            return 2
+        out = args.output or args.song.with_name("translation.json")
+        out.write_text(json.dumps(outcome.translation, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        report = out.with_name("report.md")
+        report.write_text(markdown(outcome.result), encoding="utf-8")
+        print()
+        _print_check(outcome.result)
+        print(f"\nwrote {out} and {report}")
+        return 0 if outcome.result.ok else 1
 
     if args.cmd in ("analyse", "analyze"):
         if args.json:

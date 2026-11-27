@@ -1,8 +1,8 @@
-<img src=".github/banner.png" alt="Svara — song translation, by Summer Rise Studios" width="100%">
+<img src=".github/banner.png" alt="Svara: song translation, by Summer Rise Studios" width="100%">
 
 <p>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-ff7445?style=flat-square"></a>
-  <img alt="Status: early prototype" src="https://img.shields.io/badge/status-early%20prototype-5e5a53?style=flat-square">
+  <img alt="Status: v1 prototype" src="https://img.shields.io/badge/status-v1%20prototype-5e5a53?style=flat-square">
   <a href="https://github.com/summerrise-studios/svara/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/summerrise-studios/svara/tests.yml?branch=main&label=tests&style=flat-square"></a>
   <a href="https://www.summerrise.studio"><img alt="Website: summerrise.studio" src="https://img.shields.io/badge/web-summerrise.studio-11100f?style=flat-square"></a>
 </p>
@@ -11,7 +11,7 @@
 
 **Translate the feeling, not just the words.**
 
-Svara is researching how a song can keep its rhythm, rhyme, and emotion as it crosses languages — starting with Telugu to English.
+Svara is researching how a song can keep its rhythm, rhyme, and emotion as it crosses languages, starting with Telugu to English.
 
 ## What we're working on
 
@@ -23,16 +23,18 @@ A translated song has to get three things right at once:
 
 ## The prototype
 
-The first prototype translates Telugu songs into English you can sing to the
-same tune. It splits the work in two:
+Svara translates a Telugu song into English you can sing to the same tune. It
+splits the work in two:
 
-- **Claude writes the lines.** In [Claude Code](https://claude.com/claude-code),
-  the [`svara` skill](.claude/skills/svara/SKILL.md) has Claude draft a literal
-  meaning and a singable English line for every Telugu line.
-- **The `svara` tool measures them.** It counts Telugu aksharas (syllables),
-  marks laghu/guru weights, prāsa and end rhyme, then counts English syllables
-  and flags every line that is too long or short, breaks a refrain, or loses a
-  rhyme. Claude revises those lines and checks again.
+- **A language model writes the lines.** For every Telugu line it drafts a
+  literal meaning and a singable English line.
+- **Svara measures them.** It counts Telugu aksharas (syllables), marks
+  laghu/guru weights, prāsa and end rhyme, then counts English syllables and
+  flags every line that is too long or short, breaks a refrain, loses a rhyme,
+  or only sounds the Telugu out instead of translating it.
+- **The loop revises.** Flagged lines go back to the model with the count of
+  every word, and Svara keeps the best version of each line from any round, so
+  a revision never makes the song worse. Refrains are copied by code.
 
 The result is a table a lyricist can review: original, meaning, singable line,
 syllables against target, rhyme, and notes on what was traded away. See the
@@ -43,25 +45,53 @@ worked example, Annamacharya's *Brahmam Okkate*:
 
 ### Try it
 
-Needs Python 3.10 or newer. There are no other dependencies.
+Needs Python 3.10 or newer. The core has no other dependencies.
 
 ```bash
 git clone https://github.com/summerrise-studios/svara.git
 cd svara
-pip install -e .
+pip install -e ".[claude]"
+svara serve                                   # the workbench, in your browser
+svara translate songs/my-song.te.txt          # writes translation.json and report.md
+```
+
+`svara serve` opens a local workbench: paste a song, press *Translate with
+AI*, then edit any singable line and watch its syllable count, rhyme and fit
+update as you type. Download the result as `translation.json` or `report.md`.
+
+The tools that need no model at all:
+
+```bash
 svara analyse examples/brahmam-okkate/song.te.txt
 svara check examples/brahmam-okkate/song.te.txt examples/brahmam-okkate/translation.json
 svara report examples/brahmam-okkate/song.te.txt examples/brahmam-okkate/translation.json
 ```
 
-To translate your own song, open the repository in Claude Code and ask:
-*"Use the svara skill to translate songs/my-song.te.txt"*.
+### Which model writes the lines
+
+| Backend | How to use it | Notes |
+|---|---|---|
+| Claude (default when configured) | set `ANTHROPIC_API_KEY`, `--llm claude` | Claude Opus 5.5 with adaptive thinking and structured outputs. The quality path. |
+| Ollama (local, free) | install [Ollama](https://ollama.com), `ollama pull qwen3:8b`, `--llm ollama` | Runs offline on a laptop GPU. Small models translate Telugu poorly; see Limits. |
+| Claude Code | open the repo in Claude Code: *"Use the svara skill to translate songs/my-song.te.txt"* | The [`svara` skill](.claude/skills/svara/SKILL.md) runs the same draft, check and revise loop. |
+
+`--llm auto` (the default) uses Claude when credentials are set and Ollama
+otherwise. `--model` picks a different model, `--rounds` sets how many revise
+passes to run (default 3).
 
 For more accurate English syllables and rhymes, install the CMU Pronouncing
 Dictionary extra: `pip install -e ".[cmu]"`.
 
 ### Limits
 
+- The checker measures form, not meaning. A line can fit perfectly and still
+  say the wrong thing, so a person who knows Telugu has to read the meaning
+  column. Sing every line before it is final.
+- Small local models (7 to 8 billion parameters) know little Telugu. We tried
+  qwen3:8b, qwen2.5:7b and llama3.1:8b on the example song: all three sounded
+  the Telugu out in Latin letters instead of translating it, and the checker
+  rejects those lines. Ollama keeps the whole loop offline, but use Claude for
+  drafts you mean to keep.
 - English syllables are counted by a spelling heuristic unless the CMU extra is
   installed, so a count can be off by one. Hyphenate a word to force its split.
 - Telugu weights follow classical rules, simplified: conjuncts only count
@@ -72,8 +102,8 @@ Dictionary extra: `pip install -e ".[cmu]"`.
 
 ## Status
 
-**Early prototype.** The analysis and checking work and are tested; the
-translation step runs through Claude Code. Watch this repository, or
+**v1 prototype.** Analysis, checking, the translate loop and the workbench
+work end to end and are tested. Watch this repository, or
 [join the list](https://www.summerrise.studio/#contact) to hear about demos,
 releases and research notes.
 

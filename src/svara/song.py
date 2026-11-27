@@ -102,6 +102,7 @@ def brief(song: Song) -> dict:
                 "n": line.n,
                 "section": line.section,
                 "telugu": line.text,
+                "romanized": telugu.romanize(line.text),
                 "aksharas": line.analysis.split,
                 "target_syllables": song.target(line),
                 "matras": line.analysis.matras,

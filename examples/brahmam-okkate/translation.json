@@ -7,13 +7,15 @@
       "n": 1,
       "meaning": "Tandanana, ahi, tandanana, pure (sung vocables with no dictionary meaning)",
       "singable": "tan-da-na-na a-hi tan-da-na-na pu-re",
-      "notes": "Vocables are kept as sung. Translating them would lose the folk rhythm the whole song rests on."
+      "notes": "Vocables are kept as sung. Translating them would lose the folk rhythm the whole song rests on.",
+      "sung_as_is": true
     },
     {
       "n": 2,
       "meaning": "Tandanana, well done!, tandanana",
       "singable": "tan-da-na-na bha-la tan-da-na-na",
-      "notes": "\"Bhala\" is a cheer (\"well done\"), so it stays as a sound, the way \"hey\" would in English."
+      "notes": "\"Bhala\" is a cheer (\"well done\"), so it stays as a sound, the way \"hey\" would in English.",
+      "sung_as_is": true
     },
     {
       "n": 3,

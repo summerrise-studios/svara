@@ -181,3 +181,55 @@ class LineAnalysis:
 
 def analyse(line: str) -> LineAnalysis:
     return LineAnalysis(text=line.strip(), syllables=aksharas(line))
+
+
+# A plain, readable romanization (close to how Telugu is usually typed in
+# Latin letters, not strict ISO 15919): enough for a singer to read the
+# original and for the checker to notice an English line that only sounds
+# the Telugu out.
+_CONSONANTS = dict(zip(
+    "కఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరఱలళఴవశషసహ",
+    "k kh g gh ng ch chh j jh ny t th d dh n t th d dh n p ph b bh m y r r l l l v sh sh s h".split(),
+))
+_VOWELS = dict(zip("అఆఇఈఉఊఋౠఌౡఎఏఐఒఓఔ", "a aa i ee u oo ru roo lu loo e e ai o o au".split()))
+_SIGNS = dict(zip("ాిీుూృౄెేైొోౌౢౣ", "aa i ee u oo ru roo e e ai o o au lu loo".split()))
+
+
+def romanize(text: str) -> str:
+    text = unicodedata.normalize("NFC", text)
+    out: list[str] = []
+    pending = False  # a consonant waiting for its vowel (inherent "a" by default)
+    for i, ch in enumerate(text):
+        if ch == ANUSVARA:
+            if pending:
+                out.append("a")
+                pending = False
+            nxt = text[i + 1] if i + 1 < len(text) else ""
+            # The anusvara takes the place of the next consonant: m before p/b/m, n elsewhere.
+            out.append("m" if nxt in "పఫబభమ" or not is_consonant(nxt or " ") else "n")
+            continue
+        if ch in _CONSONANTS:
+            if pending:
+                out.append("a")
+            out.append(_CONSONANTS[ch])
+            pending = True
+        elif ch == VIRAMA:
+            pending = False
+        elif ch in _SIGNS:
+            out.append(_SIGNS[ch])
+            pending = False
+        else:
+            if pending:
+                out.append("a")
+                pending = False
+            if ch in _VOWELS:
+                out.append(_VOWELS[ch])
+            elif ch == VISARGA:
+                out.append("h")
+            elif ch in CANDRABINDU or ch in JOINERS or ch == NUKTA or ch in LENGTH_MARKS:
+                continue
+            else:
+                out.append(ch)
+    if pending:
+        out.append("a")
+    return "".join(out)

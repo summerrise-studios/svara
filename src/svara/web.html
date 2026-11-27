@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Svara workbench</title>
+<style>
+  :root {
+    --bg: #faf8f5; --panel: #ffffff; --ink: #1d1b18; --muted: #6f6a62; --line: #e7e2da;
+    --accent: #ff7445; --ok: #2f8f5b; --warn: #b7791f; --fix: #c2412d; --chip: #f3efe8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11100f; --panel: #1a1917; --ink: #f2eee8; --muted: #a59e93; --line: #2c2a27;
+            --ok: #5cc28a; --warn: #e3b04b; --fix: #ff7a66; --chip: #24221f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Telugu", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 18px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 0; color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 20px; padding: 20px 24px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  main > * { min-width: 0; }
+  #table { overflow-x: auto; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  textarea { width: 100%; min-height: 320px; margin-top: 6px; padding: 10px; border: 1px solid var(--line);
+             border-radius: 8px; background: var(--bg); color: var(--ink); font: 15px/1.6 "Noto Sans Telugu", system-ui, sans-serif; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 8px 14px;
+           border-radius: 8px; cursor: pointer; font: inherit; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1a0d07; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: wait; }
+  select, input[type=number] { font: inherit; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  #log { font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); white-space: pre-wrap; margin-top: 12px; max-height: 180px; overflow: auto; }
+  .summary { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; color: var(--muted); }
+  .summary b { color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+       padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  td { vertical-align: top; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+  td.te { min-width: 200px; }
+  .split { font-size: 12px; color: var(--muted); }
+  .weights { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); letter-spacing: .1em; }
+  .section td { padding-top: 16px; font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; border-bottom: none; }
+  .sing { width: 100%; min-width: 220px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .meaning { color: var(--muted); font-size: 14px; }
+  .chip { display: inline-block; min-width: 54px; text-align: center; padding: 2px 8px; border-radius: 999px; background: var(--chip); font-variant-numeric: tabular-nums; }
+  .ok .chip { color: var(--ok); } .warn .chip { color: var(--warn); } .fix .chip { color: var(--fix); }
+  .msg { font-size: 12px; margin-top: 4px; } .fix .msg { color: var(--fix); } .warn .msg { color: var(--warn); }
+  .counted { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); margin-top: 4px; }
+  .rhyme { font-weight: 600; color: var(--accent); text-align: center; }
+  .empty { color: var(--muted); padding: 40px; text-align: center; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Svara</span> workbench</h1>
+  <p>Translate the feeling, not just the words. Telugu → singable English.</p>
+</header>
+<main>
+  <section class="panel">
+    <label for="song">Telugu song</label>
+    <textarea id="song" spellcheck="false" placeholder="# title: Song name&#10;[pallavi]&#10;one sung line per line"></textarea>
+    <div class="row">
+      <button id="analyse">Analyse</button>
+      <button id="translate" class="primary">Translate with AI</button>
+    </div>
+    <div class="row">
+      <label for="backend">Model</label>
+      <select id="backend"><option value="auto">auto</option><option value="claude">Claude</option><option value="ollama">Ollama (local)</option></select>
+      <label for="rounds">Rounds</label>
+      <input id="rounds" type="number" min="0" max="6" value="3" style="width:64px">
+    </div>
+    <div id="log"></div>
+    <p class="note">Only use lyrics you own, have permission for, or that are in the public domain. Counts are automatic and can be off by one: sing every line before it is final.</p>
+  </section>
+  <section class="panel">
+    <div class="summary" id="summary"></div>
+    <div id="table"><div class="empty">Paste a song and press Analyse.</div></div>
+    <div class="row" id="exports" hidden>
+      <button id="dl-json">Download translation.json</button>
+      <button id="dl-md">Download report.md</button>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let brief = null, translation = null, timer = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function emptyTranslation() {
+  return {title: brief.title, translator: "", tolerance: 1, notes: "",
+          lines: brief.lines.map(l => ({n: l.n, meaning: "", singable: "", notes: ""}))};
+}
+
+function render() {
+  const t = $("table"); t.textContent = "";
+  if (!brief || !brief.lines.length) { t.append(el("div", "empty", "No sung lines found.")); return; }
+  const table = el("table"); const head = el("tr");
+  ["#", "Telugu", "Target", "Meaning / singable English", "Fit", "Rhyme"].forEach(h => head.append(el("th", "", h)));
+  table.append(head);
+  let section = null;
+  for (const l of brief.lines) {
+    if (l.section !== section) { section = l.section; const tr = el("tr", "section"); const td = el("td", "", section || ""); td.colSpan = 6; tr.append(td); table.append(tr); }
+    const d = translation.lines.find(x => x.n === l.n);
+    const tr = el("tr"); tr.id = "row-" + l.n;
+    tr.append(el("td", "", String(l.n)));
+    const te = el("td", "te"); te.append(el("div", "", l.telugu), el("div", "split", l.aksharas), el("div", "weights", l.weights));
+    tr.append(te);
+    tr.append(el("td", "", String(l.target_syllables) + (l.repeat_of ? " ↻" + l.repeat_of : "")));
+    const sing = el("td");
+    if (d.meaning) sing.append(el("div", "meaning", d.meaning));
+    const inp = el("input", "sing"); inp.value = d.singable; inp.placeholder = "singable English line";
+    inp.addEventListener("input", () => { d.singable = inp.value; scheduleCheck(); });
+    sing.append(inp, el("div", "counted"), el("div", "msg"));
+    if (d.notes) sing.append(el("div", "meaning", "Note: " + d.notes));
+    tr.append(sing);
+    const fit = el("td"); fit.append(el("span", "chip", "–")); tr.append(fit);
+    tr.append(el("td", "rhyme", l.end_rhyme));
+    table.append(tr);
+  }
+  t.append(table);
+  $("exports").hidden = false;
+  runCheck();
+}
+
+function scheduleCheck() { clearTimeout(timer); timer = setTimeout(runCheck, 200); }
+
+async function runCheck() {
+  if (!brief) return;
+  const res = await api("/api/check", {text: $("song").value, translation});
+  const s = res.summary;
+  const sum = $("summary"); sum.textContent = "";
+  [["lines", s.lines], ["fit", s.ok], ["to check", s.warn], ["to fix", s.fix]].forEach(([k, v]) => {
+    const span = el("span"); span.append(el("b", "", String(v)), document.createTextNode(" " + k)); sum.append(span); });
+  for (const r of res.lines) {
+    const tr = $("row-" + r.n); if (!tr) continue;
+    tr.className = r.status;
+    tr.querySelector(".chip").textContent = r.actual + " / " + r.target;
+    tr.querySelector(".counted").textContent = r.counted;
+    tr.querySelector(".msg").textContent = [...r.problems, ...r.warnings].join(" · ");
+  }
+}
+
+$("analyse").onclick = async () => {
+  brief = await api("/api/analyse", {text: $("song").value});
+  if (!translation || translation.lines.length !== brief.lines.length) translation = emptyTranslation();
+  render();
+};
+
+$("translate").onclick = async () => {
+  const btn = $("translate"); btn.disabled = true; $("log").textContent = "starting…";
+  try {
+    brief = await api("/api/analyse", {text: $("song").value});
+    const {job} = await api("/api/translate", {text: $("song").value, rounds: +$("rounds").value, backend: $("backend").value});
+    while (true) {
+      await new Promise(r => setTimeout(r, 1500));
+      const j = await api("/api/job/" + job);
+      $("log").textContent = j.log.join("\n");
+      if (j.state === "done") { translation = j.translation; render(); break; }
+      if (j.state === "error") { $("log").textContent += "\nerror: " + j.error; break; }
+    }
+  } catch (e) { $("log").textContent += "\nerror: " + e.message; }
+  btn.disabled = false;
+};
+
+function download(name, text, type) {
+  const a = el("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click();
+}
+$("dl-json").onclick = () => download("translation.json", JSON.stringify(translation, null, 2), "application/json");
+$("dl-md").onclick = async () => { const r = await api("/api/report", {text: $("song").value, translation}); download("report.md", r.markdown, "text/markdown"); };
+
+api("/api/example").then(r => { $("song").value = r.text; if (r.translation) translation = r.translation; $("analyse").click(); });
+</script>
+</body>
+</html>

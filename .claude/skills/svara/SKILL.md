@@ -44,7 +44,7 @@ earlier ones.
   "translator": "Claude in Claude Code, draft for review",
   "tolerance": 1,
   "lines": [
-    {"n": 1, "meaning": "literal meaning", "singable": "line to sing", "notes": "optional trade-off"}
+    {"n": 1, "meaning": "literal meaning", "singable": "line to sing", "notes": "optional trade-off", "sung_as_is": false}
   ],
   "notes": "optional notes on the whole song"
 }
@@ -62,7 +62,9 @@ For every line:
   English sound. Keeping one refrain word (as the example does with "is one")
   is often the strongest choice.
 - **Vocables** (tandanana, ahaa, ...) stay as sung. Hyphenate them
-  (`tan-da-na-na`) so each part counts as one syllable.
+  (`tan-da-na-na`) so each part counts as one syllable, and set
+  `"sung_as_is": true` on those lines only. Every other line must be real
+  English: the checker flags a line that just sounds the Telugu out.
 - **notes:** say what you traded away when you had to choose between meaning,
   syllables and rhyme.
 

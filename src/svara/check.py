@@ -8,10 +8,13 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import english
+from difflib import SequenceMatcher
+
+from . import english, telugu
 from .song import Song
 
 DEFAULT_TOLERANCE = 1
+TRANSLITERATION = 0.6  # sounds_out() at or above this is a transliteration, not a translation
 
 
 @dataclass
@@ -57,6 +60,29 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z']+", " ", s.lower()).strip()
 
 
+def _skeleton(s: str) -> str:
+    """Consonants only, with near-identical sounds merged, for a sounds-alike test."""
+    s = re.sub(r"[^a-z]", "", s.lower())
+    s = s.replace("h", "").replace("w", "v").replace("c", "k").replace("q", "k").replace("z", "j")
+    s = re.sub(r"[aeiouy]", "", s)
+    return re.sub(r"(.)\1+", r"\1", s)
+
+
+def sounds_out(telugu_line: str, singable: str) -> float:
+    """How much the English line just sounds the Telugu out (0 = not at all, 1 = exactly)."""
+    a, b = _skeleton(telugu.romanize(telugu_line)), _skeleton(singable)
+    if len(a) < 4 or len(b) < 4:
+        return 0.0
+    return SequenceMatcher(None, a, b).ratio()
+
+
+def sung_as_is(draft: dict) -> bool:
+    """The translator kept the original sounds on purpose (vocables, names, a refrain word)."""
+    if draft.get("sung_as_is"):
+        return True
+    return "vocable" in (draft.get("notes", "") + " " + draft.get("meaning", "")).lower()
+
+
 def load_translation(path: str | Path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -65,6 +91,11 @@ def check(song: Song, translation: dict, tolerance: int | None = None) -> Result
     if tolerance is None:
         tolerance = int(translation.get("tolerance", DEFAULT_TOLERANCE))
     drafts = {int(d["n"]): d for d in translation.get("lines", [])}
+    # Vocables are a few lines of a song. A draft that keeps most lines "as sung"
+    # is dodging the translation, so the flag only counts when it is used sparingly.
+    own = [ln for ln in song.lines if ln.repeat_of is None]
+    kept = sum(1 for ln in own if sung_as_is(drafts.get(ln.n, {})))
+    honour_kept = kept <= max(2, len(own) // 3)
     results: list[LineResult] = []
     by_n: dict[int, LineResult] = {}
 
@@ -88,6 +119,17 @@ def check(song: Song, translation: dict, tolerance: int | None = None) -> Result
             if abs(diff) > tolerance:
                 more_less = "too many" if diff > 0 else "too few"
                 r.problems.append(f"{r.actual} syllables for {r.target} aksharas ({abs(diff)} {more_less})")
+            if sounds_out(line.text, r.singable) >= TRANSLITERATION:
+                if not sung_as_is(d):
+                    r.problems.append(
+                        "sounds the Telugu out instead of translating it; write English "
+                        "(set sung_as_is if these are vocables meant to stay)"
+                    )
+                elif not honour_kept:
+                    r.problems.append(
+                        f"kept in Telugu sounds, like {kept} of {len(own)} lines; only vocables and "
+                        "names should stay as sung, so translate this line into English"
+                    )
         if not r.meaning:
             r.warnings.append("no literal meaning given")
         if line.repeat_of is not None:
