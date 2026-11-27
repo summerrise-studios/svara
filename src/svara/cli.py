@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("translate", help="draft, check and revise a singable translation with a language model")
     t.add_argument("song", type=Path)
     t.add_argument("-o", "--output", type=Path, help="default: translation.json next to the song")
-    t.add_argument("--llm", default="auto", help="claude, ollama or auto (default)")
+    t.add_argument("--llm", default="auto", help="claude, gemini, ollama or auto (default)")
     t.add_argument("--model", help="model name for the chosen backend")
     t.add_argument("--rounds", type=int, default=3, help="check-and-revise rounds after the draft (default 3)")
     t.add_argument("--tolerance", type=int, default=1)

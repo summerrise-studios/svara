@@ -72,11 +72,12 @@ svara report examples/brahmam-okkate/song.te.txt examples/brahmam-okkate/transla
 | Backend | How to use it | Notes |
 |---|---|---|
 | Claude (default when configured) | set `ANTHROPIC_API_KEY`, `--llm claude` | Claude Opus 5.5 with adaptive thinking and structured outputs. The quality path. |
+| Gemini (free tier) | set `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/api-keys), `--llm gemini` | gemini-3.5-flash by default. On the example song every line was faithful and fit the tune on the first draft, in about 20 seconds. |
 | Ollama (local, free) | install [Ollama](https://ollama.com), `ollama pull qwen3:8b`, `--llm ollama` | Runs offline on a laptop GPU. Small models translate Telugu poorly; see Limits. |
 | Claude Code | open the repo in Claude Code: *"Use the svara skill to translate songs/my-song.te.txt"* | The [`svara` skill](.claude/skills/svara/SKILL.md) runs the same draft, check and revise loop. |
 
-`--llm auto` (the default) uses Claude when credentials are set and Ollama
-otherwise. `--model` picks a different model, `--rounds` sets how many revise
+`--llm auto` (the default) uses Claude when credentials are set, then Gemini when
+`GEMINI_API_KEY` is set, then Ollama. `--model` picks a different model, `--rounds` sets how many revise
 passes to run (default 3).
 
 For more accurate English syllables and rhymes, install the CMU Pronouncing
@@ -90,8 +91,8 @@ Dictionary extra: `pip install -e ".[cmu]"`.
 - Small local models (7 to 8 billion parameters) know little Telugu. We tried
   qwen3:8b, qwen2.5:7b and llama3.1:8b on the example song: all three sounded
   the Telugu out in Latin letters instead of translating it, and the checker
-  rejects those lines. Ollama keeps the whole loop offline, but use Claude for
-  drafts you mean to keep.
+  rejects those lines. Ollama keeps the whole loop offline, but use Claude or
+  Gemini for drafts you mean to keep.
 - English syllables are counted by a spelling heuristic unless the CMU extra is
   installed, so a count can be off by one. Hyphenate a word to force its split.
 - Telugu weights follow classical rules, simplified: conjuncts only count
