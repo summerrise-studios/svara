@@ -37,3 +37,12 @@ def test_rhymes(a, b):
 @pytest.mark.parametrize("a, b", [("night", "day"), ("happy", "sky"), ("love", "move")])
 def test_non_rhymes(a, b):
     assert rhyme_key(a) != rhyme_key(b)
+
+
+def test_weak_ending():
+    from svara.english import weak_ending
+    assert weak_ending("the highest truth is one and") == "and"
+    assert weak_ending("Hari, the soul of") == "of"
+    assert weak_ending("Hari is the inner soul") == ""
+    assert weak_ending("what are you waiting for") == ""
+    assert weak_ending("") == ""

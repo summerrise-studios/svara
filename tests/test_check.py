@@ -79,3 +79,10 @@ def test_check_exits_1_when_lines_need_fixing(tmp_path):
 def test_analyse_json(capsys):
     assert cli.main(["analyse", str(EXAMPLE / "song.te.txt"), "--json"]) == 0
     assert '"target_syllables": 12' in capsys.readouterr().out
+
+
+def test_line_ending_on_a_weak_word_is_a_warning():
+    r = check(parse(SONG), draft("come to me, moon, come and", "come down, moon, to me", "come to me, moon, come and"))
+    assert r.ok  # a warning, not a failure
+    assert "ends on 'and'" in r.lines[0].warnings[0]
+    assert not any("ends on" in w for w in r.lines[1].warnings)

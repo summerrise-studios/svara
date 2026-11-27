@@ -119,6 +119,12 @@ def check(song: Song, translation: dict, tolerance: int | None = None) -> Result
             if abs(diff) > tolerance:
                 more_less = "too many" if diff > 0 else "too few"
                 r.problems.append(f"{r.actual} syllables for {r.target} aksharas ({abs(diff)} {more_less})")
+            weak = english.weak_ending(r.singable)
+            if weak and not sung_as_is(d):
+                r.warnings.append(
+                    f"ends on '{weak}', which leaves the line hanging on its held last note; "
+                    "end on a word that carries meaning"
+                )
             if sounds_out(line.text, r.singable) >= TRANSLITERATION:
                 if not sung_as_is(d):
                     r.problems.append(

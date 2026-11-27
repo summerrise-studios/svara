@@ -58,6 +58,8 @@ def _heuristic(word: str) -> int:
 
 
 def word_syllables(word: str) -> int:
+    if word in EXCEPTIONS:  # how it is sung wins over the dictionary ("every" is 2)
+        return EXCEPTIONS[word]
     if _cmu is not None:
         phones = _cmu.phones_for_word(word)
         if phones:
@@ -124,3 +126,17 @@ def rhyme_key(line: str) -> str:
             return key
     m = re.search(r"[aeiouy]+[^aeiouy]*$", last)
     return m.group(0) if m else last
+
+
+# Words a sung line can't end on: the last syllable takes the held note, and
+# these only make sense with something after them. Prepositions are left out
+# on purpose ("what are you waiting for" ends well).
+WEAK_ENDINGS = frozenset(
+    "a an the and or but nor of my your his her its our their whose than as if".split()
+)
+
+
+def weak_ending(line: str) -> str:
+    """The last word if the line can't end on it, else an empty string."""
+    ws = words(line)
+    return ws[-1] if ws and ws[-1] in WEAK_ENDINGS else ""

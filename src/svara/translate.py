@@ -29,7 +29,9 @@ Rules:
 reviewer. Do not pretty it up.
 - "singable" is natural English to sing: real English words that carry the \
 meaning, never the Telugu sounded out in Latin letters. Hit the line's \
-target_syllables. Put stressed syllables where the guru (U) weights fall when you can.
+target_syllables. End every line on a word that carries meaning, never on \
+"the", "and", "of" or "my": the last syllable is the held note. Write \
+ordinary English words whole, without hyphens.
 - If a line has repeat_of set, its singable text must be exactly the same as that \
 earlier line's.
 - Lines with the same end_rhyme letter should end on the same English sound. \

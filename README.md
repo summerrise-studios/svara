@@ -31,7 +31,8 @@ splits the work in two:
 - **Svara measures them.** It counts Telugu aksharas (syllables), marks
   laghu/guru weights, prāsa and end rhyme, then counts English syllables and
   flags every line that is too long or short, breaks a refrain, loses a rhyme,
-  or only sounds the Telugu out instead of translating it.
+  only sounds the Telugu out instead of translating it, or ends on a word like
+  "the" or "and" that can't take the held last note.
 - **The loop revises.** Flagged lines go back to the model with the count of
   every word, and Svara keeps the best version of each line from any round, so
   a revision never makes the song worse. Refrains are copied by code.
@@ -97,8 +98,12 @@ Dictionary extra: `pip install -e ".[cmu]"`.
   installed, so a count can be off by one. Hyphenate a word to force its split.
 - Telugu weights follow classical rules, simplified: conjuncts only count
   inside a word, and the రేఫ exceptions aren't modelled.
-- It matches syllable counts, not the melody itself. Stress-to-beat alignment
-  from a recording is the next research step.
+- It matches syllable counts, not the melody. We tested whether English
+  stresses should land on the Telugu long (guru) syllables, and they don't
+  need to: a careful hand translation of the example put its stresses on short
+  syllables about as often as chance would. In a song the tune decides which
+  notes are long, so stress has to be checked against the melody itself, read
+  from a recording or a score. That is the next research step.
 - Only use lyrics you own, have permission for, or that are in the public domain.
 
 ## Status
