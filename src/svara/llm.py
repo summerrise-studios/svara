@@ -131,7 +131,9 @@ class OllamaLLM(LLM):
                 {"role": "user", "content": prompt + "\n\nReply with JSON only."},
             ],
             "format": schema,
-            "stream": False,
+            # Streamed, so the timeout is the longest silence between tokens,
+            # not the whole reply: a slow laptop model still gets to finish.
+            "stream": True,
             "think": self.think,
             "keep_alive": self.keep_alive,
             "options": {"temperature": self.temperature, "num_ctx": self.num_ctx},
@@ -141,15 +143,29 @@ class OllamaLLM(LLM):
             data=json.dumps(body).encode("utf-8"),
             headers={"Content-Type": "application/json"},
         )
+        parts: list[str] = []
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+                for line in resp:
+                    if not line.strip():
+                        continue
+                    chunk = json.loads(line.decode("utf-8"))
+                    if chunk.get("error"):
+                        raise LLMError(f"Ollama error: {chunk['error']}")
+                    parts.append(chunk.get("message", {}).get("content", ""))
+                    if chunk.get("done"):
+                        break
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:300]
             raise LLMError(f"Ollama error {e.code}: {detail}") from e
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
+        except TimeoutError as e:
+            raise LLMError(
+                f"{self.model} said nothing for {self.timeout:g} s; it may be too big for this "
+                "machine. Try a smaller model or --llm claude"
+            ) from e
+        except (urllib.error.URLError, OSError) as e:
             raise LLMError(f"could not reach Ollama at {self.host} ({e})") from e
-        return _parse(data.get("message", {}).get("content", ""))
+        return _parse("".join(parts))
 
 
 def _parse(text: str) -> dict:
